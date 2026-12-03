@@ -4,7 +4,7 @@
 bl_info = {
     "name": "Auto Select Parent",
     "author": "maxliebscher",
-    "version": (1, 0, 0),
+    "version": (1, 1, 0),
     "blender": (4, 2, 0),
     "location": "3D View header > Auto Parent",
     "description": "Click any part to select its whole parent block",
@@ -27,7 +27,7 @@ class ASP_Preferences(bpy.types.AddonPreferences):
 
     enabled: BoolProperty(
         name="Auto Parent", default=True,
-        description="Click a part to select its top-level parent and selectable descendants",
+        description="Click a part to select its nearest parent block",
     )
 
     def draw(self, context):
@@ -39,7 +39,7 @@ class ASP_Preferences(bpy.types.AddonPreferences):
 class ASP_OT_select(bpy.types.Operator):
     bl_idname = "view3d.auto_select_parent"
     bl_label = "Select Parent Block"
-    bl_description = "Select the top-level parent and all selectable descendants"
+    bl_description = "Select the nearest parent block and its selectable descendants"
     bl_options = {'UNDO'}
 
     location: IntVectorProperty(size=2, options={'HIDDEN', 'SKIP_SAVE'})
@@ -72,9 +72,9 @@ class ASP_OT_select(bpy.types.Operator):
                 context.view_layer.objects.active = None
             return {'FINISHED'}
 
-        root = hit
-        while root.parent is not None:
-            root = root.parent
+        # A parent object is already a block; a leaf uses its direct parent.
+        # Do not climb into scene-wide grouping parents.
+        root = hit if hit.children else (hit.parent or hit)
         selectable = set(context.selectable_objects)
         block = {obj for obj in (root, *root.children_recursive) if obj in selectable}
         remove = self.extend and block.issubset(previous)
