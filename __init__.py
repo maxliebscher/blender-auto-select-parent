@@ -109,15 +109,19 @@ def register():
         km = config.keymaps.new(name='Object Mode', space_type='EMPTY')
         prefs = getattr(bpy.context.window_manager.keyconfigs.active, 'preferences', None)
         button = 'RIGHTMOUSE' if getattr(prefs, 'select_mouse', 'LEFT') == 'RIGHT' else 'LEFTMOUSE'
+        event_value = 'CLICK' if button == 'LEFTMOUSE' else 'PRESS'
         for shift in (False, True):
-            item = km.keymap_items.new(ASP_OT_select.bl_idname, button, 'PRESS', shift=shift)
+            item = km.keymap_items.new(ASP_OT_select.bl_idname, button, event_value, shift=shift)
             item.properties.extend = shift
             _keymaps.append((km, item))
 
 
 def unregister():
     for km, item in _keymaps:
-        km.keymap_items.remove(item)
+        try:
+            km.keymap_items.remove(item)
+        except RuntimeError:
+            pass
     _keymaps.clear()
     bpy.types.VIEW3D_HT_header.remove(draw_header)
     for cls in reversed(_classes):
